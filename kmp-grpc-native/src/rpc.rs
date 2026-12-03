@@ -119,8 +119,8 @@ pub unsafe extern "C" fn rpc_implementation(
         decode: deserialize_response,
     };
 
-    let native_channel = match channel.map(|c| c._channel.clone()) {
-        Some(c) => { c }
+    let (native_channel, max_decoding_message_size) = match channel {
+        Some(c) => (c._channel.clone(), c._max_decoding_message_size),
         None => {
             on_done_error(user_data, "no channel provided", on_done);
             return null_mut();
@@ -139,6 +139,7 @@ pub unsafe extern "C" fn rpc_implementation(
             request_receiver,
             metadata,
             path,
+            max_decoding_message_size,
         )
     };
 
@@ -161,6 +162,7 @@ unsafe fn create_rpc_future(
     request_receiver: Receiver<RawPtr>,
     metadata: Box<RustMetadata>,
     path: PathAndQuery,
+    max_decoding_message_size: Option<usize>,
 ) -> JoinHandle<()> {
     let on_done = move |user_data: RawPtr,
                         status: i32,
@@ -242,7 +244,7 @@ unsafe fn create_rpc_future(
 
         let start_streaming_result: Result<RpcResult<Response<Streaming<RawPtr>>>, String> = tokio::select! {
             r = async {
-                match build_and_wait_for_grpc(channel).await {
+                match build_and_wait_for_grpc(channel, max_decoding_message_size).await {
                     Ok(mut grpc) => {
                         match grpc.streaming(request_stream, path, codec)
                             .await {
@@ -361,9 +363,13 @@ unsafe fn create_rpc_future(
 
 async fn build_and_wait_for_grpc(
     channel: Channel,
+    max_decoding_message_size: Option<usize>,
 ) -> Result<Grpc<Channel>, String> {
     trace!("build_and_wait_for_grpc()");
     let mut grpc = Grpc::new(channel);
+    if let Some(max_size) = max_decoding_message_size {
+        grpc = grpc.max_decoding_message_size(max_size);
+    }
     trace!("build_and_wait_for_grpc() - grpc.new() returned");
     
     match grpc.ready().await {
