@@ -34,6 +34,14 @@ expect class Channel {
         fun withKeepAliveConfig(config: KeepAliveConfig): Builder
 
         /**
+         * Sets the maximum size (in bytes) of inbound messages the channel will accept.
+         * Default is 4MB (4 * 1024 * 1024 bytes).
+         * @param size The maximum message size in bytes.
+         * @note On JS targets, this method has no effect.
+         */
+        fun maxInboundMessageSize(size: Int): Builder
+
+        /**
          * Adds all given [certificates] to the set of trusted root certificates used
          * by this channel. Both CA certificates and self-signed/leaf certificates are
          * accepted.
