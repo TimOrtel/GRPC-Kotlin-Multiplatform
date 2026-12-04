@@ -45,6 +45,10 @@ actual class Channel private constructor(
             // No-op implementation
         }
 
+        actual fun maxInboundMessageSize(size: Int): Builder = apply {
+            // JavaScript/WASM: not supported
+        }
+
         actual fun withTrustedCertificates(vararg certificates: Certificate): Builder = this
 
         actual fun withTrustedCertificates(certificates: List<Certificate>): Builder = this
