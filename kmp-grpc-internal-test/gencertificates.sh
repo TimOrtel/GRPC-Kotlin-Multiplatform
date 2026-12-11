@@ -50,4 +50,4 @@ openssl req -new -key client.key -out client.csr \
 
 # sign client key
 openssl x509 -req -in client.csr -CA ca.pem -CAkey ca.key \
-    -CAcreateserial -out client.pem -days 365 -sha256
+    -CAcreateserial -out client.pem -days 1000 -sha256
