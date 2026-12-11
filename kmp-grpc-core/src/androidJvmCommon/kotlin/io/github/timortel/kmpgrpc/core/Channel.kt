@@ -30,7 +30,9 @@ actual class Channel private constructor(val channel: ManagedChannel) {
                 name: String,
                 port: Int
             ): Builder {
-                return Builder(OkHttpChannelBuilder.forAddress(name, port))
+                return Builder(OkHttpChannelBuilder.forAddress(name, port)).also {
+                    it.withMaxInboundMessageSize(DEFAULT_MAX_INBOUND_MESSAGE_SIZE)
+                }
             }
         }
 
@@ -57,6 +59,11 @@ actual class Channel private constructor(val channel: ManagedChannel) {
                     impl.keepAliveWithoutCalls(config.withoutCalls)
                 }
             }
+        }
+
+        actual fun withMaxInboundMessageSize(size: Int): Builder = apply {
+            require(size >= 0)
+            impl.maxInboundMessageSize(size)
         }
 
         actual fun withTrustedCertificates(vararg certificates: Certificate): Builder {

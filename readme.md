@@ -151,6 +151,7 @@ The request syntax is very similar to the one provided by gRPC Java. Add this co
  suspend fun makeCall(): String {
     val channel = Channel.Builder()
         .forAddress("localhost", 8082) // replace with your address and your port
+        .withMaxInboundMessageSize(4 * 1024 * 1024) // specifies the inbound message size for the client, 4MB by default
         .usePlaintext() // To force grpc to allow plaintext traffic, if you don't call this https is used.
         .build()
     

@@ -36,6 +36,12 @@ kotlin {
     }
 
     sourceSets {
+        all {
+            languageSettings {
+                optIn("io.github.timortel.kmpgrpc.shared.internal.InternalKmpGrpcApi")
+            }
+        }
+
         commonMain {
             dependencies {
                 api(project(":kmp-grpc-core"))
