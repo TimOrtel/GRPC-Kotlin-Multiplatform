@@ -16,7 +16,7 @@ use tonic::client::{Grpc};
 use tonic::codegen::http::uri::PathAndQuery;
 use tonic::codegen::tokio_stream::StreamExt;
 use tonic::codegen::tokio_stream::wrappers::ReceiverStream;
-use tonic::metadata::{KeyRef, MetadataMap};
+use tonic::metadata::{BinaryMetadataValue, KeyRef, MetadataMap};
 use tonic::transport::Channel;
 use tonic::{Code, IntoStreamingRequest, Request, Response, Status, Streaming};
 
@@ -208,10 +208,19 @@ unsafe fn create_rpc_future(
         };
 
         let on_done_with_status = move |status: Status| {
+            let mut metadata = status.metadata().clone();
+            let details = status.details();
+            if !details.is_empty() && !metadata.contains_key("grpc-status-details-bin") {
+                metadata.insert_bin(
+                    "grpc-status-details-bin",
+                    BinaryMetadataValue::from_bytes(details),
+                );
+            }
+
             on_done_impl(
                 i32::from(status.code()),
                 status.message(),
-                status.metadata().clone(),
+                metadata,
                 None,
             );
         };
