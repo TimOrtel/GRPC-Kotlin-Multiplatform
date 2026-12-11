@@ -101,6 +101,15 @@ class SelfMessageSerializationTest {
     }
 
     @Test
+    fun testSerializeOneOfBytes() {
+        val msg = oneOfMessage {
+            oneOf1 = OneOfMessage.OneOf1.Field4(byteArrayOf(0, 1, 2, 3))
+        }
+
+        assertEquals(msg, OneOfMessage.deserialize(msg.serialize()))
+    }
+
+    @Test
     fun testSerialization() {
         val msg: MessageWithEverything = createMessageWithAllTypes()
 
