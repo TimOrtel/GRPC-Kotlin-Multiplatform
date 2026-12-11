@@ -238,24 +238,42 @@ private fun <REQ : Message, RES : Message> rpcImplementation(
         val waitForDoneJob = launch {
             val resultStatus = contextData.callStatusCompletable.await()
 
-            if (resultStatus.status != null && resultStatus.status.code != Code.OK) {
-                throw StatusException(resultStatus.status, null)
-            }
-
             try {
                 // Get the initial metadata or empty if we did not receive any
-                val initialMetadata = try {
-                    waitForInitialMetadataDeferred.getCompleted()
-                } catch (_: IllegalStateException) {
+                val initialMetadata = if (contextData.initialMetadataCompletable.isCompleted) {
+                    waitForInitialMetadataDeferred.await()
+                } else {
                     Metadata.empty()
                 }
 
+                contextData.close()
+                receiveMessagesJob.join()
+
                 val finalMetadata = initialMetadata + resultStatus.trailers
-                extractStatusFromMetadataAndVerify(finalMetadata) { statusFromMetadata ->
-                    channel.interceptor.onClose(methodDescriptor, statusFromMetadata, finalMetadata).first
+
+                if (resultStatus.status != null) {
+                    val (finalStatus, _) = channel.interceptor.onClose(
+                        methodDescriptor = methodDescriptor,
+                        status = resultStatus.status,
+                        trailers = finalMetadata
+                    )
+
+                    if (finalStatus.code != Code.OK) {
+                        throw StatusException(
+                            status = finalStatus,
+                            cause = null
+                        )
+                    }
+                } else {
+                    extractStatusFromMetadataAndVerify(finalMetadata) { statusFromMetadata ->
+                        channel.interceptor.onClose(methodDescriptor, statusFromMetadata, finalMetadata).first
+                    }
                 }
-            } finally {
+
                 close()
+            } catch (t: Throwable) {
+                close(t)
+                throw t
             }
         }
 
@@ -356,7 +374,7 @@ private fun <REQ : Message, RES : Message> rpcImplementation(
                     dataRef.get().callStatusCompletable.complete(
                         CallCompletionData(
                             status = status,
-                            trailers = convertRustMetadata(trailers)
+                            trailers = convertRustMetadata(metadata) + convertRustMetadata(trailers)
                         )
                     )
                 } finally {
