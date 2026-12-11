@@ -99,7 +99,7 @@ pub extern "C" fn channel_builder_create(
                 endpoint
             };
 
-            let max_size = if max_decoding_message_size > 0 {
+            let max_size = if max_decoding_message_size >= 0 {
                 Some(max_decoding_message_size)
             } else {
                 None

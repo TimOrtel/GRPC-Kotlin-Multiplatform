@@ -36,7 +36,8 @@ expect class Channel {
         /**
          * Sets the maximum size (in bytes) of inbound messages the channel will accept.
          * Default is 4MB (4 * 1024 * 1024 bytes).
-         * @param size The maximum message size in bytes.
+         * @param size The maximum message size in bytes. Must be greater than or equal to 0.
+         * @throws IllegalArgumentException if [size] is less than 0.
          * @note On JS targets, this method has no effect.
          */
         fun withMaxInboundMessageSize(size: Int): Builder

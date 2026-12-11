@@ -141,6 +141,7 @@ actual class Channel private constructor(
         }
 
         actual fun withMaxInboundMessageSize(size: Int): Builder = apply {
+            require(size >= 0)
             this.maxInboundMessageSize = size
         }
 

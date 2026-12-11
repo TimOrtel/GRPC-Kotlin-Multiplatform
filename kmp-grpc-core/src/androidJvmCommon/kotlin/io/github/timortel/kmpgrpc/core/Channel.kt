@@ -62,6 +62,7 @@ actual class Channel private constructor(val channel: ManagedChannel) {
         }
 
         actual fun withMaxInboundMessageSize(size: Int): Builder = apply {
+            require(size >= 0)
             impl.maxInboundMessageSize(size)
         }
 

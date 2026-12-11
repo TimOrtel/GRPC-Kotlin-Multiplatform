@@ -58,7 +58,7 @@ abstract class InboundMessageSizeTest : ServerTest, ServerTestImpl {
             .withMaxInboundMessageSize(customMaxSize)
             .build()
 
-        val largePayload = "A".repeat(defaultMaxSize + 1)
+        val largePayload = "A".repeat(customMaxSize + 1)
         val message = simpleMessage { field1 = largePayload }
 
         val stub = TestServiceStub(channel)
