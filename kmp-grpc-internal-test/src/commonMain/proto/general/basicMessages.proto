@@ -133,7 +133,13 @@ message OneOfMessage {
     int32 field1 = 1;
     string field2 = 2;
     LongMessage field3 = 3;
+    bytes field4 = 4;
   }
+}
+
+message MessageWithRepeatedAndMapOneOf {
+  repeated OneOfMessage repeated_one_of = 1;
+  map<string, OneOfMessage> map_one_of = 2;
 }
 
 service TestService {
