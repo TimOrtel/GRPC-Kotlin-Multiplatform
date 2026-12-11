@@ -1,6 +1,7 @@
 package io.github.timortel.kotlin_multiplatform_grpc_plugin.test
 
 import io.github.timortel.kmpgrpc.core.Channel
+import io.github.timortel.kmpgrpc.core.DEFAULT_MAX_INBOUND_MESSAGE_SIZE
 import io.github.timortel.kmpgrpc.core.StatusException
 import io.github.timortel.kmpgrpc.test.TestServiceStub
 import io.github.timortel.kmpgrpc.test.simpleMessage
@@ -12,7 +13,7 @@ import kotlin.test.assertFailsWith
 
 abstract class InboundMessageSizeTest : ServerTest, ServerTestImpl {
 
-    private val defaultMaxSize = 4 * 1024 * 1024 // 4MB
+    private val defaultMaxSize = DEFAULT_MAX_INBOUND_MESSAGE_SIZE
 
     @Test
     fun testDefaultInboundMessageSizeRejectsLargeResponse() = runTest {
@@ -36,7 +37,7 @@ abstract class InboundMessageSizeTest : ServerTest, ServerTestImpl {
 
         val channel = Channel.Builder.forAddress(address, port)
             .usePlaintext()
-            .maxInboundMessageSize(customMaxSize)
+            .withMaxInboundMessageSize(customMaxSize)
             .build()
 
         val largePayload = "A".repeat(defaultMaxSize + 1)
@@ -46,5 +47,24 @@ abstract class InboundMessageSizeTest : ServerTest, ServerTestImpl {
 
         val response = stub.simpleRpc(message)
         assertEquals(message, response)
+    }
+
+    @Test
+    fun testCustomInboundMessageSizeRejectsLargeResponse() = runTest {
+        val customMaxSize = 2 * 1024 * 1024 // 2MB
+
+        val channel = Channel.Builder.forAddress(address, port)
+            .usePlaintext()
+            .withMaxInboundMessageSize(customMaxSize)
+            .build()
+
+        val largePayload = "A".repeat(defaultMaxSize + 1)
+        val message = simpleMessage { field1 = largePayload }
+
+        val stub = TestServiceStub(channel)
+
+        assertFailsWith<StatusException> {
+            stub.simpleRpc(message)
+        }
     }
 }

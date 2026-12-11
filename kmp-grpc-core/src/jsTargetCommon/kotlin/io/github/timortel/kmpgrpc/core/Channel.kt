@@ -45,7 +45,7 @@ actual class Channel private constructor(
             // No-op implementation
         }
 
-        actual fun maxInboundMessageSize(size: Int): Builder = apply {
+        actual fun withMaxInboundMessageSize(size: Int): Builder = apply {
             // JavaScript/WASM: not supported
         }
 

@@ -39,7 +39,7 @@ expect class Channel {
          * @param size The maximum message size in bytes.
          * @note On JS targets, this method has no effect.
          */
-        fun maxInboundMessageSize(size: Int): Builder
+        fun withMaxInboundMessageSize(size: Int): Builder
 
         /**
          * Adds all given [certificates] to the set of trusted root certificates used

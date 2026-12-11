@@ -30,7 +30,9 @@ actual class Channel private constructor(val channel: ManagedChannel) {
                 name: String,
                 port: Int
             ): Builder {
-                return Builder(OkHttpChannelBuilder.forAddress(name, port))
+                return Builder(OkHttpChannelBuilder.forAddress(name, port)).also {
+                    it.withMaxInboundMessageSize(DEFAULT_MAX_INBOUND_MESSAGE_SIZE)
+                }
             }
         }
 
@@ -59,7 +61,7 @@ actual class Channel private constructor(val channel: ManagedChannel) {
             }
         }
 
-        actual fun maxInboundMessageSize(size: Int): Builder = apply {
+        actual fun withMaxInboundMessageSize(size: Int): Builder = apply {
             impl.maxInboundMessageSize(size)
         }
 

@@ -110,7 +110,7 @@ actual class Channel private constructor(
 
         private var keepAliveConfig: KeepAliveConfig = KeepAliveConfig.Disabled
 
-        private var maxInboundMessageSize: Int = 4 * 1024 * 1024
+        private var maxInboundMessageSize: Int = DEFAULT_MAX_INBOUND_MESSAGE_SIZE
 
         actual companion object {
             actual fun forAddress(
@@ -140,7 +140,7 @@ actual class Channel private constructor(
             keepAliveConfig = config
         }
 
-        actual fun maxInboundMessageSize(size: Int): Builder = apply {
+        actual fun withMaxInboundMessageSize(size: Int): Builder = apply {
             this.maxInboundMessageSize = size
         }
 
