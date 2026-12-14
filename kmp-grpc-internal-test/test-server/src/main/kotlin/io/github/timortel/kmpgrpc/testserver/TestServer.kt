@@ -70,6 +70,7 @@ object TestServer {
         return NettyServerBuilder
             .forPort(port)
             .apply { configure() }
+            .maxInboundMessageSize(16 * 1024 * 1024)
             .permitKeepAliveTime(10, TimeUnit.SECONDS)
             .addService(ProtoReflectionServiceV1.newInstance())
             .addService(
