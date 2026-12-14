@@ -11,8 +11,8 @@ import io.grpc.protobuf.services.ProtoReflectionServiceV1
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-
 
 object TestServer {
 
@@ -125,14 +125,14 @@ object TestServer {
                     }
 
                     override suspend fun unaryDelayed(request: SimpleMessage): SimpleMessage {
-                        delay(500)
+                        delay(500.milliseconds)
                         return request
                     }
 
                     override fun serverStreamingDelayed(request: SimpleMessage): Flow<SimpleMessage> {
                         return flow {
                             emit(request)
-                            delay(500)
+                            delay(500.milliseconds)
                             emit(request)
                         }
                     }
@@ -212,6 +212,14 @@ object TestServer {
                     override suspend fun testReceiveMetadata(request: InterceptorMessage): InterceptorMessage {
                         return request
                     }
+
+                    override suspend fun failWithStatusDetailsTrailersOnly(request: InterceptorMessage): InterceptorMessage {
+                        throw buildStatusExceptionWithErrorInfo()
+                    }
+
+                    override suspend fun failWithStatusDetailsSeparateTrailers(request: InterceptorMessage): InterceptorMessage {
+                        throw buildStatusExceptionWithErrorInfo()
+                    }
                 }
             )
             .addService(object : Proto2TestServiceGrpcKt.Proto2TestServiceCoroutineImplBase() {
@@ -221,7 +229,7 @@ object TestServer {
             })
             .intercept(
                 object : ServerInterceptor {
-                    override fun <ReqT : Any?, RespT : Any?> interceptCall(
+                    override fun <ReqT, RespT> interceptCall(
                         call: ServerCall<ReqT, RespT>?,
                         headers: Metadata,
                         next: ServerCallHandler<ReqT, RespT>?
@@ -244,10 +252,37 @@ object TestServer {
                         }
 
                         val context = Context.current().withValue(metadataKey, map)
-                        return Contexts.interceptCall(context, CustomResponseCall(call!!), headers, next)
+                        val wrappedCall = CustomResponseCall(call!!)
+                        val listener = Contexts.interceptCall(context, wrappedCall, headers, next)
+                        return if (call.methodDescriptor.fullMethodName == "${InterceptorServiceGrpc.SERVICE_NAME}/failWithStatusDetailsSeparateTrailers") {
+                            object : ForwardingServerCallListener.SimpleForwardingServerCallListener<ReqT>(listener) {
+                                override fun onHalfClose() {
+                                    wrappedCall.sendHeaders(Metadata())
+                                    super.onHalfClose()
+                                }
+                            }
+                        } else {
+                            listener
+                        }
                     }
                 }
             )
             .build()
+    }
+
+    private fun buildStatusExceptionWithErrorInfo(): StatusException {
+        val errorInfo = com.google.rpc.ErrorInfo.newBuilder()
+            .setReason("PRECONDITION_FAILED_REASON")
+            .setDomain("test.example.com")
+            .putMetadata("key", "value")
+            .build()
+
+        val rpcStatus = com.google.rpc.Status.newBuilder()
+            .setCode(com.google.rpc.Code.FAILED_PRECONDITION_VALUE)
+            .setMessage("Precondition failed")
+            .addDetails(com.google.protobuf.Any.pack(errorInfo))
+            .build()
+
+        return io.grpc.protobuf.StatusProto.toStatusException(rpcStatus)
     }
 }
