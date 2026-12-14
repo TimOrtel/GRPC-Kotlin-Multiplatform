@@ -3,6 +3,8 @@ package io.github.timortel.kotlin_multiplatform_grpc_plugin.test.model
 import ExtensionsTest
 import io.github.timortel.kmpgrpc.core.message.UnknownField
 import io.github.timortel.kmpgrpc.core.message.extensions.buildExtensions
+import io.github.timortel.kmpgrpc.test.MessageWithRepeatedAndMapOneOf
+import io.github.timortel.kmpgrpc.test.OneOfMessage
 import io.github.timortel.kmpgrpc.test.Unknownfield
 import io.github.timortel.kmpgrpc.test.emptyMessage
 import io.github.timortel.kmpgrpc.test.proto2.Proto2GroupTest
@@ -132,5 +134,74 @@ class EqTest {
         val msg2 = msg1.copy(extensions = buildExtensions {  })
 
         assertNotEquals(msg1, msg2)
+    }
+
+    @Test
+    fun oneOfWithBytesEquals() {
+        val oneOf1 = OneOfMessage.OneOf1.Field4(byteArrayOf(0, 1, 2, 3))
+        val oneOf2 = OneOfMessage.OneOf1.Field4(byteArrayOf(0, 1, 2, 3))
+
+        assertEquals(oneOf1, oneOf2)
+
+        val msg1 = OneOfMessage(oneOf1)
+        val msg2 = OneOfMessage(oneOf2)
+
+        assertEquals(msg1, msg2)
+    }
+
+    @Test
+    fun oneOfWithBytesHashCode() {
+        val oneOf1 = OneOfMessage.OneOf1.Field4(byteArrayOf(0, 1, 2, 3))
+        val oneOf2 = OneOfMessage.OneOf1.Field4(byteArrayOf(0, 1, 2, 3))
+
+        assertEquals(oneOf1.hashCode(), oneOf2.hashCode())
+
+        val msg1 = OneOfMessage(oneOf1)
+        val msg2 = OneOfMessage(oneOf2)
+
+        assertEquals(msg1.hashCode(), msg2.hashCode())
+    }
+
+    @Test
+    fun oneOfWithBytesDiffer() {
+        val msg1 = OneOfMessage(OneOfMessage.OneOf1.Field4(byteArrayOf(0, 1, 2, 3)))
+        val msg2 = OneOfMessage(OneOfMessage.OneOf1.Field4(byteArrayOf(0, 1, 2, 4)))
+
+        assertNotEquals(msg1.oneOf1, msg2.oneOf1)
+        assertNotEquals(msg1, msg2)
+    }
+
+    @Test
+    fun messageWithRepeatedOneOfBytesEquals() {
+        val msg1 = MessageWithRepeatedAndMapOneOf(
+            repeatedOneOfList = listOf(
+                OneOfMessage(OneOfMessage.OneOf1.Field4(byteArrayOf(0, 1, 2, 3)))
+            )
+        )
+        val msg2 = MessageWithRepeatedAndMapOneOf(
+            repeatedOneOfList = listOf(
+                OneOfMessage(OneOfMessage.OneOf1.Field4(byteArrayOf(0, 1, 2, 3)))
+            )
+        )
+
+        assertEquals(msg1, msg2)
+        assertEquals(msg1.hashCode(), msg2.hashCode())
+    }
+
+    @Test
+    fun messageWithMapOneOfBytesEquals() {
+        val msg1 = MessageWithRepeatedAndMapOneOf(
+            mapOneOfMap = mapOf(
+                "bytes" to OneOfMessage(OneOfMessage.OneOf1.Field4(byteArrayOf(0, 1, 2, 3)))
+            )
+        )
+        val msg2 = MessageWithRepeatedAndMapOneOf(
+            mapOneOfMap = mapOf(
+                "bytes" to OneOfMessage(OneOfMessage.OneOf1.Field4(byteArrayOf(0, 1, 2, 3)))
+            )
+        )
+
+        assertEquals(msg1, msg2)
+        assertEquals(msg1.hashCode(), msg2.hashCode())
     }
 }

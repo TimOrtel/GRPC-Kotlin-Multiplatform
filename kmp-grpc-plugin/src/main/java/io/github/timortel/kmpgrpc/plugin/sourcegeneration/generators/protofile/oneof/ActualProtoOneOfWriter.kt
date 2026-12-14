@@ -1,5 +1,7 @@
 package io.github.timortel.kmpgrpc.plugin.sourcegeneration.generators.protofile.oneof
 
+import com.squareup.kotlinpoet.ANY
+import com.squareup.kotlinpoet.BOOLEAN
 import com.squareup.kotlinpoet.CodeBlock
 import com.squareup.kotlinpoet.FunSpec
 import com.squareup.kotlinpoet.INT
@@ -11,6 +13,8 @@ import io.github.timortel.kmpgrpc.plugin.sourcegeneration.constants.Const
 import io.github.timortel.kmpgrpc.plugin.sourcegeneration.generators.protofile.message.extensions.serialization.RequiredSizePropertyExtension
 import io.github.timortel.kmpgrpc.plugin.sourcegeneration.generators.protofile.message.extensions.serialization.SerializationFunctionExtension
 import io.github.timortel.kmpgrpc.plugin.sourcegeneration.model.declaration.message.ProtoOneOf
+import io.github.timortel.kmpgrpc.plugin.sourcegeneration.model.declaration.message.field.ProtoOneOfField
+import io.github.timortel.kmpgrpc.plugin.sourcegeneration.model.type.ProtoType
 
 abstract class ActualProtoOneOfWriter : ProtoOneOfWriter(true) {
 
@@ -80,6 +84,36 @@ abstract class ActualProtoOneOfWriter : ProtoOneOfWriter(true) {
                         ChildClassType.Unknown -> initializer("true")
                     }
                 }
+                .build()
+        )
+
+        if (childClassType is ChildClassType.Normal && childClassType.field.type == ProtoType.BytesType) {
+            addBytesEqualsAndHashCodeFunctions(builder, childClassType.field)
+        }
+    }
+
+    private fun addBytesEqualsAndHashCodeFunctions(builder: TypeSpec.Builder, field: ProtoOneOfField) {
+        val otherParamName = Const.Message.BasicFunctions.EqualsFunction.OTHER_PARAM
+
+        builder.addFunction(
+            FunSpec
+                .builder(Const.Message.BasicFunctions.EqualsFunction.NAME)
+                .addModifiers(KModifier.OVERRIDE)
+                .addParameter(otherParamName, ANY.copy(nullable = true))
+                .returns(BOOLEAN)
+                .addStatement("if (this === %N) return true", otherParamName)
+                .addStatement("if (%N !is %T) return false", otherParamName, field.sealedClassChildName)
+                .addStatement("if (!this.%1N.contentEquals(%2N.%1N)) return false", field.codeName, otherParamName)
+                .addStatement("return true")
+                .build()
+        )
+
+        builder.addFunction(
+            FunSpec
+                .builder(Const.Message.BasicFunctions.HashCodeFunction.NAME)
+                .addModifiers(KModifier.OVERRIDE)
+                .returns(INT)
+                .addStatement("return %N.contentHashCode()", field.codeName)
                 .build()
         )
     }
